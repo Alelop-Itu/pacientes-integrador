@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  db-mysql:
+    image: mysql:8.0
+    container_name: mysql_pacientes
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: optica # Base de datos del script
+      TZ: America/Guayaquil
+    volumes:
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - mysql-data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+
+  wildfly:
+    image: jboss/wildfly:30.0.1.Final-jdk17 # Versión reciente con Jakarta EE 10
+    container_name: wildfly_server
+    environment:
+      WILDFLY_BIND: 0.0.0.0
+    volumes:
+      # Monta el WAR generado por Maven
+      - ./target/pacientes.war:/opt/jboss/wildfly/standalone/deployments/pacientes.war
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db-mysql
+    # Si desea ver los logs de despliegue en consola
+    # command: /opt/jboss/wildfly/bin/standalone.sh -b 0.0.0.0 -bmanagement 0.0.0.0
+
+volumes:
+  mysql-data:
