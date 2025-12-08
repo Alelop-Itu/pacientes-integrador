@@ -7,11 +7,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class CitaDAO {
-    private static final String JDBC_URL = "jdbc:mysql://db-mysql:3306/optica?useSSL=false&serverTimezone=UTC";
+    // CADENA DE CONEXIÓN CORREGIDA: Se añade '&allowPublicKeyRetrieval=true'
+    private static final String JDBC_URL = "jdbc:mysql://db-mysql:3306/optica?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true";
     private static final String JDBC_USER = "root";
     private static final String JDBC_PASSWORD = "password";
 
-    // ... (static block y getConnection() sin cambios) ...
+    // Asumiendo que el bloque static y getConnection() están definidos en la versión completa de la clase
+    // (Similares a PacienteDAO para obtener la conexión).
 
     private Cita mapResultSetToCita(ResultSet rs) throws SQLException {
         Cita c = new Cita();
@@ -38,6 +40,7 @@ public class CitaDAO {
     public List<Cita> findAll() {
         List<Cita> citas = new ArrayList<>();
         final String SQL = "SELECT * FROM citas";
+        // Asumiendo que getConnection() o la conexión directa está implementada
         try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD);
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(SQL)) {
@@ -51,6 +54,7 @@ public class CitaDAO {
     // CREAR NUEVO
     public Cita save(Cita c) {
         String SQL = "INSERT INTO citas (id_cliente, id_optometrista, fecha_hora, motivo, id_estado) VALUES (?, ?, ?, ?, ?)";
+        // Asumiendo que getConnection() o la conexión directa está implementada
         try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD);
              PreparedStatement ps = conn.prepareStatement(SQL, new String[]{"id_cita"})) {
 

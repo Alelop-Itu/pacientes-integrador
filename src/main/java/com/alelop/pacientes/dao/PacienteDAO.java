@@ -9,7 +9,8 @@ import java.util.List;
 
 public class PacienteDAO {
 
-    private static final String JDBC_URL = "jdbc:mysql://db-mysql:3306/optica?useSSL=false&serverTimezone=UTC";
+    // CADENA DE CONEXIÓN CORREGIDA: Se añade '&allowPublicKeyRetrieval=true'
+    private static final String JDBC_URL = "jdbc:mysql://db-mysql:3306/optica?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true";
     private static final String JDBC_USER = "root";
     private static final String JDBC_PASSWORD = "password";
 
