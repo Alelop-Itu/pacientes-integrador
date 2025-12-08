@@ -1,33 +1,47 @@
 version: '3.8'
 
+# @Autor: Alejandra López
+# @Fecha: Diciembre 08, 2025
+# Archivo de configuración que utiliza Docker Compose para orquestar los servicios
+# de la aplicación: una base de datos MySQL y el servidor de aplicaciones WildFly.
 services:
   db-mysql:
+    # Se utiliza la imagen oficial de MySQL en su versión 8.0.
     image: mysql:8.0
     container_name: mysql_pacientes_v2
     environment:
+      # Variables de entorno para configurar la base de datos.
       MYSQL_ROOT_PASSWORD: password
-      MYSQL_DATABASE: optica # Base de datos del script
-      TZ: America/Guayaquil
+      MYSQL_DATABASE: optica # Nombre de la base de datos creada al inicio.
+      TZ: America/Guayaquil # Se define la zona horaria.
     volumes:
+      # Se monta el script de inicialización para que se ejecute al levantar el contenedor.
       - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      # Se define un volumen persistente para los datos de MySQL.
       - mysql-data:/var/lib/mysql
     ports:
+      # Se mapea el puerto 3306 del contenedor al puerto 3306 del host.
       - "3306:3306"
 
   wildfly:
-    image: quay.io/wildfly/wildfly:28.0.0.Final-jdk17 # # Versión reciente con Jakarta EE 10
+    # Se utiliza la imagen de WildFly con soporte para JDK 17 y Jakarta EE 10.
+    image: quay.io/wildfly/wildfly:28.0.0.Final-jdk17
     container_name: wildfly_server_v2
     environment:
+      # Se configura WildFly para que escuche en todas las interfaces de red.
       WILDFLY_BIND: 0.0.0.0
     volumes:
-      # Monta el WAR generado por Maven
+      # Se monta el archivo WAR generado por Maven en la carpeta de despliegue de WildFly.
       - ./target/pacientes.war:/opt/jboss/wildfly/standalone/deployments/pacientes.war
     ports:
+      # Se mapea el puerto HTTP 8080 del contenedor al puerto 8080 del host.
       - "8080:8080"
     depends_on:
+      # Se asegura que el contenedor de MySQL se inicie antes que WildFly.
       - db-mysql
-    # Si desea ver los logs de despliegue en consola
+    # Si se desea ver los logs de despliegue en consola (opcional).
     # command: /opt/jboss/wildfly/bin/standalone.sh -b 0.0.0.0 -bmanagement 0.0.0.0
 
 volumes:
+  # Se define el volumen para la persistencia de datos de MySQL.
   mysql-data:

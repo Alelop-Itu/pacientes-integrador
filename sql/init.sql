@@ -1,33 +1,8 @@
 USE optica;
 SET FOREIGN_KEY_CHECKS = 0; -- Deshabilita temporalmente la verificación de FKs para inserciones masivas
--- DROP TABLE IF EXISTS rol_permiso;
--- DROP TABLE IF EXISTS roles;
--- DROP TABLE IF EXISTS permisos;
--- DROP TABLE IF EXISTS tipo_certificado;
--- DROP TABLE IF EXISTS estado_ot;
--- DROP TABLE IF EXISTS tipo_ot;
--- DROP TABLE IF EXISTS forma_pago;
--- DROP TABLE IF EXISTS tipo_producto;
--- DROP TABLE IF EXISTS categoria_producto;
--- DROP TABLE IF EXISTS material_lente;
--- DROP TABLE IF EXISTS tratamiento_lente;
--- DROP TABLE IF EXISTS estado_cita;
--- DROP TABLE IF EXISTS tipo_prescripcion;
--- DROP TABLE IF EXISTS clientes;
--- DROP TABLE IF EXISTS optometristas;
--- DROP TABLE IF EXISTS usuarios;
--- DROP TABLE IF EXISTS citas;
--- DROP TABLE IF EXISTS productos;
--- DROP TABLE IF EXISTS recibos;
--- DROP TABLE IF EXISTS detalle_recibos;
--- DROP TABLE IF EXISTS ordenes_trabajo;
--- DROP TABLE IF EXISTS orden_producto;
--- DROP TABLE IF EXISTS valoraciones_visuales;
--- DROP TABLE IF EXISTS prescripciones;
--- DROP TABLE IF EXISTS auditoria;
 
-
--- 1. LOOKUP: roles y permisos (seguridad)
+-- TABLAS DE LOOKUP
+-- ----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE roles (
                        id_rol BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                        nombre VARCHAR(60) NOT NULL UNIQUE,
@@ -41,7 +16,6 @@ CREATE TABLE permisos (
                           descripcion TEXT
 );
 
--- 2. LOOKUP: catalogos operativos
 CREATE TABLE tipo_certificado (
                                   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                                   tipo_certificado VARCHAR(60) NOT NULL UNIQUE,
@@ -100,7 +74,8 @@ CREATE TABLE tipo_prescripcion (
                                    nombre VARCHAR(60) NOT NULL UNIQUE
 );
 
--- 3. ENTIDADES PRINCIPALES
+-- ENTIDADES PRINCIPALES
+-- ----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE clientes (
                           id_cliente BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                           cedula VARCHAR(20) UNIQUE,
@@ -123,7 +98,6 @@ CREATE TABLE optometristas (
                                correo VARCHAR(150)
 );
 
--- 4. USUARIOS (Depende de roles)
 CREATE TABLE usuarios (
                           id_usuario BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                           username VARCHAR(50) NOT NULL UNIQUE,
@@ -137,7 +111,8 @@ CREATE TABLE usuarios (
                           FOREIGN KEY (id_rol) REFERENCES roles(id_rol)
 );
 
--- 5. RELACIÓN N:N DE ROLES Y PERMISOS
+-- RELACIONES
+-- ----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE rol_permiso (
                              id_rol_permiso BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                              id_rol BIGINT UNSIGNED NOT NULL,
@@ -146,7 +121,6 @@ CREATE TABLE rol_permiso (
                              FOREIGN KEY (id_permiso) REFERENCES permisos(id_permiso) ON DELETE CASCADE
 );
 
--- 6. CITA
 CREATE TABLE citas (
                        id_cita BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                        id_cliente BIGINT UNSIGNED NOT NULL,
@@ -160,7 +134,6 @@ CREATE TABLE citas (
                        FOREIGN KEY (id_estado) REFERENCES estado_cita(id)
 );
 
--- 7. PRODUCTOS
 CREATE TABLE productos (
                            id_producto BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                            codigo VARCHAR(60) UNIQUE,
@@ -179,7 +152,6 @@ CREATE TABLE productos (
                            FOREIGN KEY (id_tratamiento) REFERENCES tratamiento_lente(id)
 );
 
--- 8. RECIBOS
 CREATE TABLE recibos (
                          id_recibo BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                          id_cliente BIGINT UNSIGNED NOT NULL,
@@ -195,7 +167,6 @@ CREATE TABLE recibos (
                          FOREIGN KEY (id_forma_pago) REFERENCES forma_pago(id)
 );
 
--- 9. DETALLE RECIBOS
 CREATE TABLE detalle_recibos (
                                  id_detalle BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                                  id_recibo BIGINT UNSIGNED NOT NULL,
@@ -207,7 +178,6 @@ CREATE TABLE detalle_recibos (
                                  FOREIGN KEY (id_producto) REFERENCES productos(id_producto)
 );
 
--- 10. ÓRDENES DE TRABAJO
 CREATE TABLE ordenes_trabajo (
                                  id_orden BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                                  numero_ot VARCHAR(60) UNIQUE,
@@ -227,7 +197,6 @@ CREATE TABLE ordenes_trabajo (
                                  FOREIGN KEY (id_tipo_ot) REFERENCES tipo_ot(id)
 );
 
--- 11. ORDEN-PRODUCTO
 CREATE TABLE orden_producto (
                                 id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                                 id_orden BIGINT UNSIGNED NOT NULL,
@@ -238,24 +207,21 @@ CREATE TABLE orden_producto (
                                 FOREIGN KEY (id_producto) REFERENCES productos(id_producto)
 );
 
--- 12. VALORACIONES VISUALES
 CREATE TABLE valoraciones_visuales (
                                        id_valoracion BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                                        id_cliente BIGINT UNSIGNED NOT NULL,
                                        id_cita BIGINT UNSIGNED,
                                        id_optometrista BIGINT UNSIGNED,
                                        id_tipo_certificado BIGINT UNSIGNED,
-                                       prescripcion_id BIGINT UNSIGNED, -- ESTE DEBERÍA SER LA REFERENCIA AL FK DE PRESCRIPCIONES UNA VEZ CREADA
+                                       prescripcion_id BIGINT UNSIGNED, -- Se añadirá la FK al final
                                        observaciones TEXT,
                                        fecha_valoracion TIMESTAMP NOT NULL DEFAULT now(),
                                        FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente),
                                        FOREIGN KEY (id_cita) REFERENCES citas(id_cita),
                                        FOREIGN KEY (id_optometrista) REFERENCES optometristas(id_optometrista),
                                        FOREIGN KEY (id_tipo_certificado) REFERENCES tipo_certificado(id)
-    -- NOTA: La FK 'prescripcion_id' se podría añadir después o se deja así si se maneja la relación fuera de la DB.
 );
 
--- 13. PRESCRIPCIONES
 CREATE TABLE prescripciones (
                                 id_prescripcion BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                                 id_valoracion BIGINT UNSIGNED NOT NULL,
@@ -275,7 +241,6 @@ CREATE TABLE prescripciones (
                                 FOREIGN KEY (id_optometrista) REFERENCES optometristas(id_optometrista)
 );
 
--- 14. AUDITORÍA
 CREATE TABLE auditoria (
                            id_auditoria BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
                            id_usuario BIGINT UNSIGNED,
@@ -286,17 +251,18 @@ CREATE TABLE auditoria (
                            FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );
 
--- Índices
+-- CORRECCIÓN: Agregar la Clave Foránea a valoraciones_visuales que apunta a prescripciones
+ALTER TABLE valoraciones_visuales ADD FOREIGN KEY (prescripcion_id) REFERENCES prescripciones(id_prescripcion);
+
+-- ÍNDICES
+-- ----------------------------------------------------------------------------------------------------------------------
 CREATE INDEX idx_usuarios_username ON usuarios(username);
 CREATE INDEX idx_recibos_fecha ON recibos(fecha_emision);
 CREATE INDEX idx_clientes_cedula ON clientes(cedula);
 CREATE INDEX idx_productos_codigo ON productos(codigo);
 
--- Habilita la verificación de FKs al finalizar la carga de tablas
-SET FOREIGN_KEY_CHECKS = 1;
-
--- INGRESO TABLAS LOOKUP
-
+-- INSERCIÓN DE DATOS INICIALES (LOOKUP)
+-- ----------------------------------------------------------------------------------------------------------------------
 -- roles
 INSERT INTO roles (nombre, descripcion) VALUES
                                             ('ADMIN','Administrador del sistema: Acceso completo a todas las funcionalidades.'),
@@ -311,14 +277,12 @@ INSERT INTO permisos (codigo, nombre) VALUES
                                           ('REGISTRAR_CITA','Permite al usuario agendar nuevas citas.'),
                                           ('GENERAR_OT','Permite al usuario generar y gestionar Órdenes de Trabajo.');
 
--- rol_permiso (Asociación de permisos a roles)
--- Para : 1=ADMIN, 2=OPTOMETRISTA, 3=VENTAS, 4=LABORATORIO
---      : 1=CREAR_RECIBO, 2=EDITAR_PRODUCTO, 3=REGISTRAR_CITA, 4=GENERAR_OT
+-- rol_permiso
 INSERT INTO rol_permiso (id_rol, id_permiso) VALUES
-                                                 (1,1), (1,2), (1,3), (1,4),
-                                                 (2,3),
-                                                 (3,1), (3,4),
-                                                 (4,2), (4,4);
+                                                 (1,1), (1,2), (1,3), (1,4), -- ADMIN tiene todos los permisos
+                                                 (2,3),                      -- OPTOMETRISTA solo registra citas
+                                                 (3,1), (3,4),                -- VENTAS crea recibos y OT
+                                                 (4,2), (4,4);                -- LABORATORIO edita productos y genera OT
 
 -- tipo_certificado
 INSERT INTO tipo_certificado (tipo_certificado, descripcion) VALUES
@@ -390,3 +354,24 @@ INSERT INTO estado_cita (nombre) VALUES
 -- tipo_prescripcion
 INSERT INTO tipo_prescripcion (nombre) VALUES
                                            ('MONOFOCAL'), ('BIFOCAL'), ('MULTIFOCAL'), ('PRISMAS'), ('PROTECCION');
+
+
+-- INSERCIÓN DE DATOS DE PRUEBA (ENTIDADES PRINCIPALES)
+-- ----------------------------------------------------------------------------------------------------------------------
+
+-- CLIENTES (Datos de prueba para la funcionalidad GET/POST)
+INSERT INTO clientes (cedula, nombres, apellidos, fecha_nacimiento, telefono, direccion, correo, estado) VALUES
+                                                                                                             ('1701234567', 'Ana Sofía', 'Pérez López', '1985-10-20', '0991234567', 'Av. 10 de Agosto y Colón', 'ana.perez@ejemplo.com', TRUE),
+                                                                                                             ('0987654321', 'Juan Carlos', 'Zambrano Silva', '1992-05-15', '0987654321', 'Calle El Sol, Urb. Los Lirios', 'juan.zambrano@test.com', TRUE),
+                                                                                                             ('1154321098', 'María Fernanda', 'Vásquez Mena', '2001-12-03', '0990123456', 'Sector San Blas, Casa 45', 'maria.vasquez@demo.com', TRUE);
+
+-- OPTOMETRISTAS
+INSERT INTO optometristas (nombres, apellidos, especialidad, telefono, correo) VALUES
+    ('Dr. Luis', 'García Velez', 'Oftalmología Pediátrica', '0995551111', 'luis.garcia@optica.com');
+
+-- USUARIOS
+INSERT INTO usuarios (username, password_hash, nombre_completo, correo, telefono, estado, id_rol) VALUES
+    ('admin', 'password_hash_seguro', 'Alejandra Admin', 'ale.admin@optica.com', '0998765432', TRUE, 1);
+
+-- Habilita la verificación de FKs al finalizar la carga de tablas
+SET FOREIGN_KEY_CHECKS = 1;
